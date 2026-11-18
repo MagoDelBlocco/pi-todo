@@ -350,7 +350,7 @@ export default function (pi: ExtensionAPI) {
 		promptSnippet: "Manage persistent todo list for multi-step tasks",
 		promptGuidelines: [
 			"Use todo with action 'write' to create a plan before starting multi-step work. Fill definitionOfDone for every item.",
-			"New plans and full replacements require user approval. If the user requests changes, revise the proposal and submit it again before acting on it.",
+			"New plans and full replacements with unfinished work require user approval. Closing a completed list does not. If the user requests changes, revise the proposal and submit it again before acting on it.",
 			"Use todo with action 'set_status' to move items between pending, in_progress, and completed. Only one item may be in_progress at a time.",
 			"Use todo with action 'get' to fetch full detail of a specific item by ID when you need the agent-facing notes.",
 			"Use todo with action 'list' to see the compact list without detail.",
@@ -468,7 +468,10 @@ export default function (pi: ExtensionAPI) {
 				}
 
 				enforceSingleInProgress(proposed);
-				if (proposed.items.length > 0 && (todoList.items.length === 0 || params.replaceAll)) {
+				if (
+					proposed.items.some((item) => item.status !== "completed") &&
+					(todoList.items.length === 0 || params.replaceAll)
+				) {
 					if (!ctx.hasUI) {
 						return {
 							content: [{ type: "text", text: "Plan approval requires an interactive UI; no changes were saved." }],

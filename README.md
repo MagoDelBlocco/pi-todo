@@ -17,7 +17,7 @@ A single `todo` tool exposes four actions via the `action` parameter:
 
 | Action | Description |
 |--------|-------------|
-| `write` | Create or update todo items. Creating a list or using `replaceAll: true` requires plan approval. |
+| `write` | Create or update todo items. Creating or fully replacing an unfinished plan requires approval; closing a completed list does not. |
 | `set_status` | Change an item's status (`pending` → `in_progress` → `completed`). Enforces single `in_progress` invariant |
 | `get` | Fetch full detail of a single item by ID |
 | `list` | Show compact list without detail |
@@ -73,7 +73,7 @@ Markers: `[ ]` = pending, `[>]` = in_progress, `[x]` = completed.
 
 ## Plan approval
 
-New plans and full replacements open a temporary review dialog with three choices: Approve plan, Request changes, and Reject plan. Use `↑`/`↓` to choose and `Enter` to select. Use `PageUp`/`PageDown` to scroll the plan preview; `Esc` cancels without saving. Requested changes are returned to the agent; unapproved plans are not saved. Routine item updates and status changes do not reopen the dialog. In clients without a custom TUI, the extension uses a select/input dialog; without interactive UI, it reports that approval is unavailable.
+New plans and full replacements that leave unfinished work open a temporary review dialog with three choices: Approve plan, Request changes, and Reject plan. Use `↑`/`↓` to choose and `Enter` to select. Use `PageUp`/`PageDown` to scroll the plan preview; `Esc` cancels without saving. Requested changes are returned to the agent; unapproved plans are not saved. Completing or clearing a list, routine item updates, and status changes do not reopen the dialog. In clients without a custom TUI, the extension uses a select/input dialog; without interactive UI, it reports that approval is unavailable.
 
 ## Testing
 

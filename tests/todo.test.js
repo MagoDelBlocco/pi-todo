@@ -6,7 +6,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import extension from "../index.ts";
@@ -340,6 +340,18 @@ describe("extension integration", () => {
 				assert.match(lines.at(-1), /^╰─+╯$/);
 				for (const line of lines) assert.equal(visibleWidth(line), width);
 			}
+			const closed = await todoTool.execute("call", {
+				action: "write", replaceAll: true,
+				items: [
+					{ id: "t1", headline: "Do work", status: "completed" },
+					{ id: "t2", headline: "Next task", status: "completed" },
+				],
+			}, null, null, ctx);
+			assert.equal(closed.details.retired, true);
+			assert.equal(approvalCount, 4, "closing a completed list does not ask for approval");
+			assert.equal(statusText, undefined);
+			assert.equal(existsSync(join(cwd, ".pi", "pi-todo.md")), false);
+			assert.match(readFileSync(join(cwd, ".pi", "pi-todo.done.md"), "utf8"), /t2: Next task/);
 		} finally {
 			rmSync(cwd, { recursive: true, force: true });
 		}
