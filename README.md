@@ -9,7 +9,7 @@ pi-todo gives the agent a reliable planning surface with two views:
 1. **Recited list** — compact overview injected into context every turn so the agent always knows what it's working on
 2. **Per-item detail** — full agent-facing notes (definition of done, constraints, refs, deps, rationale, next step) addressable by ID
 
-When the agent proposes a new plan, an interactive dialog lets you review and approve it, request changes, or reject it. The active item remains visible in the status bar.
+When the agent proposes a new plan, an interactive dialog lets you review and approve it, request changes, or reject it. While plan approval is pending, Pi 1.5.1 and later report `blocked` with `kind=permission` via OSC 7501. The active item remains visible in the status bar.
 
 ## Tool
 

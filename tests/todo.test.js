@@ -261,7 +261,8 @@ describe("extension integration", () => {
 				hasUI: true,
 				ui: {
 					theme: { ...theme, bg: (_color, text) => text },
-					custom(factory) {
+					custom(factory, options) {
+						assert.deepEqual(options.blocked, { kind: "permission", message: "Review proposed todo plan" });
 						approvalCount++;
 						return new Promise((resolve) => {
 							approvalDialog = factory({ terminal: { rows: 30 }, requestRender() {} }, theme, null, resolve);

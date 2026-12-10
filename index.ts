@@ -210,6 +210,7 @@ export default function (pi: ExtensionAPI) {
 		signal?: AbortSignal,
 	): Promise<PlanDecision | undefined> => {
 		if (!ctx.hasUI || signal?.aborted) return undefined;
+		const title = "Review proposed todo plan";
 		let removeAbortListener: (() => void) | undefined;
 		try {
 			const result = await ctx.ui.custom<PlanDecision>(
@@ -221,6 +222,7 @@ export default function (pi: ExtensionAPI) {
 				},
 				{
 					overlay: true,
+					blocked: { kind: "permission", message: title },
 					overlayOptions: {
 						anchor: "center",
 						width: "70%",
@@ -233,9 +235,9 @@ export default function (pi: ExtensionAPI) {
 			if (result !== undefined) return signal?.aborted ? undefined : result;
 			// RPC clients can implement select/input while custom components are unavailable.
 			const choice = await ctx.ui.select(
-				`Review proposed todo plan\n\n${preview}`,
+				`${title}\n\n${preview}`,
 				["Approve", "Request changes", "Reject"],
-				{ signal },
+				{ signal, blockedKind: "permission" },
 			);
 			if (signal?.aborted) return undefined;
 			return choice === "Approve" ? "approve" : choice === "Request changes" ? "revise" : "reject";
