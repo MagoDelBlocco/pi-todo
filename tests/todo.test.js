@@ -6,7 +6,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import extension from "../index.ts";
@@ -29,6 +29,26 @@ function item(id, headline, status, detail) {
 function list(...items) {
 	return { items };
 }
+
+it("a session closing does not overwrite another session's newer todo list", async () => {
+	const cwd = mkdtempSync(join(tmpdir(), "pi-todo-stale-shutdown-"));
+	try {
+		const piDir = join(cwd, ".pi");
+		mkdirSync(piDir);
+		const todoPath = join(piDir, "pi-todo.md");
+		writeFileSync(todoPath, serializeTodoList(list(item("t1", "Original", "pending"))));
+		const handlers = new Map();
+		extension({ on(name, handler) { handlers.set(name, handler); }, registerTool() {}, registerCommand() {} });
+		const ctx = { cwd, hasUI: false, ui: { setStatus() {}, theme: { bg: (_color, text) => text, fg: (_color, text) => text } } };
+		await handlers.get("session_start")({}, ctx);
+		const newer = serializeTodoList(list(item("t1", "Updated elsewhere", "pending")));
+		writeFileSync(todoPath, newer);
+		await handlers.get("session_shutdown")?.({}, ctx);
+		assert.equal(readFileSync(todoPath, "utf8"), newer);
+	} finally {
+		rmSync(cwd, { recursive: true, force: true });
+	}
+});
 
 // ─── Serialize ────────────────────────────────────────────────────────────────
 

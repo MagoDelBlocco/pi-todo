@@ -19,11 +19,13 @@ import { Type } from "typebox";
 import {
 	readFileSync,
 	writeFileSync,
+	renameSync,
 	existsSync,
 	appendFileSync,
 	mkdirSync,
 	unlinkSync,
 } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 import {
 	matchesKey,
@@ -78,8 +80,7 @@ function saveTodoList(cwd: string, list: TodoList): void {
 	const path = getTodoPath(cwd);
 
 	// An empty list means "no todos". Remove the file instead of writing an
-	// empty stub — otherwise the shutdown save resurrects the file that retire
-	// (or /todo clear) just deleted.
+	// empty stub after retire or /todo clear.
 	if (list.items.length === 0) {
 		if (existsSync(path)) unlinkSync(path);
 		return;
@@ -87,7 +88,13 @@ function saveTodoList(cwd: string, list: TodoList): void {
 
 	const piDir = getPiDir(cwd);
 	if (!existsSync(piDir)) mkdirSync(piDir, { recursive: true });
-	writeFileSync(path, serializeTodoList(list), "utf-8");
+	const tempPath = join(piDir, `.${TODO_FILE}.${randomUUID()}.tmp`);
+	try {
+		writeFileSync(tempPath, serializeTodoList(list), { encoding: "utf-8", flag: "wx" });
+		renameSync(tempPath, path);
+	} finally {
+		if (existsSync(tempPath)) unlinkSync(tempPath);
+	}
 }
 
 function retireTodoList(cwd: string): void {
@@ -250,13 +257,11 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("session_start", async (_event, ctx) => {
 		loadState(ctx);
+		const activeCount = todoList.items.filter((item) => item.status === "in_progress").length;
 		enforceSingleInProgress(todoList);
+		if (activeCount > 1) saveState();
 
 		updateStatusIndicator(ctx);
-	});
-
-	pi.on("session_shutdown", async (_event, _ctx) => {
-		if (cwd) saveState();
 	});
 
 	// ─── Recitation before every model call ─────────────────────────────────
